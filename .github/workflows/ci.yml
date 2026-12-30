@@ -36,5 +36,60 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rapports-tests
+          name: rapports-tests-${{ matrix.os }}-java-${{ matrix.java-version }}
           path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer le JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Construire le JAR
+        run: mvn -B -ntp clean package -DskipTests
+      - name: Ajouter la couverture JaCoCo au résumé
+        if: always()
+        run: |
+          echo "## Couverture JaCoCo" >> $GITHUB_STEP_SUMMARY
+          if [ -f target/site/jacoco/index.html ]; then
+            echo "Rapport JaCoCo disponible : target/site/jacoco/index.html" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "Aucun rapport JaCoCo trouvé (target/site/jacoco/ absent)." >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: Publier le JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: target/*.jar
+          if-no-files-found: error
+      - name: Publier la couverture JaCoCo
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: target/site/jacoco/
+          if-no-files-found: warn
+
+  deploy-recette:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: recette
+    steps:
+      - name: Télécharger le JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Lister et démarrer brièvement l'application
+        run: |
+          ls -lh
+          ls -lh app || true
+          JAR=$(ls *.jar app/*.jar 2>/dev/null | head -n 1)
+          echo "JAR : $JAR"
+          timeout 15 java -jar "$JAR" || echo "Arrêt après 15 s (code $?) — démarrage de contrôle uniquement."
