@@ -93,3 +93,20 @@ jobs:
           JAR=$(ls *.jar app/*.jar 2>/dev/null | head -n 1)
           echo "JAR : $JAR"
           timeout 15 java -jar "$JAR" || echo "Arrêt après 15 s (code $?) — démarrage de contrôle uniquement."
+  docker:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Se connecter à Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Construire et pousser l'image Docker
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: taha00007/roombook-api:latest
