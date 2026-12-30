@@ -38,6 +38,16 @@ stages:
               PathtoPublish: target/roombook-api-1.0.0-SNAPSHOT.jar
               ArtifactName: roombook-api-jar
               publishLocation: Container
+          - task: Docker@2
+            displayName: Construire et pousser l'image Docker
+            inputs:
+              containerRegistry: dockerhub-connexion
+              repository: taha00007/roombook-api
+              command: buildAndPush
+              Dockerfile: Dockerfile
+              tags: |
+                $(Build.BuildId)
+                latest
 
   - stage: DeployRecette
     displayName: DeployRecette
