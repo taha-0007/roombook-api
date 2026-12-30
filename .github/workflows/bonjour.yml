@@ -6,7 +6,7 @@ on:
 
 jobs:
   bonjour:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - run: echo "Bonjour ${{ github.actor }} !"
       - name: Outils installés sur le runner
