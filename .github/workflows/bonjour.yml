@@ -1,4 +1,4 @@
-﻿name: Bonjour
+name: Bonjour
 
 on:
   push:
@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "Bonjour ${{ github.actor }} !"
-      - name: Outils installÃ©s sur le runner
+      - name: Outils installés sur le runner
         run: |
           java -version
           mvn -v
